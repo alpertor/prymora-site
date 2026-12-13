@@ -1,0 +1,9 @@
+# Only the public endpoints are reachable; settings, code and data are not.
+Options -Indexes
+<FilesMatch "^(config|lib)\.php$">
+  Require all denied
+</FilesMatch>
+<FilesMatch "\.(sqlite|sqlite-wal|sqlite-shm|log)$">
+  Require all denied
+</FilesMatch>
+RedirectMatch 403 ^/booking/data/
