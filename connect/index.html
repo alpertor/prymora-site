@@ -1,0 +1,409 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex">
+<title>Connect Prymora to Claude and ChatGPT</title>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Barlow+Condensed:wght@600;700;800&family=Barlow:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap">
+<style>
+/* Layout: prymora.tech brand (paper, ink, amber, square 2px rules). One column; each step = text + drawn dialog, stacks on phones. Single light theme, matching the site. */
+:root{
+  --paper:#F6F5F1; --white:#FFFFFF; --ink:#1C1D1F; --ink2:#44474C; --rule:#C8CACD; --soft:#E8E6E0;
+  --amber:#F2A900; --amber-soft:#FDF1D0; --mark:#C2410C;
+  --display:"Barlow Condensed","Arial Narrow",sans-serif; --body:"Barlow",system-ui,sans-serif; --mono:"JetBrains Mono",ui-monospace,monospace;
+  color-scheme:light;
+}
+body{background:var(--paper);color:var(--ink);font:17px/1.6 var(--body);margin:0}
+a{color:var(--ink)}
+.in-x{max-width:1080px;margin:0 auto;padding-left:max(24px,env(safe-area-inset-left,0px));padding-right:max(24px,env(safe-area-inset-right,0px))}
+header{background:var(--paper);border-bottom:2px solid var(--ink)}
+header .in-x{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:16px;padding-block:18px}
+.brand{display:flex;align-items:center;gap:10px;text-decoration:none;color:var(--ink)}
+.brand .sq{width:34px;height:34px;background:var(--amber);display:inline-flex;align-items:center;justify-content:center;font:800 22px var(--display)}
+.brand .wm{font:800 26px var(--display);letter-spacing:.02em;text-transform:uppercase}
+.brand sup{font:700 16px var(--body);margin-left:2px;vertical-align:.7em;line-height:0}
+.lang{display:flex;border:2px solid var(--ink)}
+.lang button{font:700 15px var(--body);background:var(--paper);color:var(--ink);border:0;padding:8px 14px;min-height:40px;cursor:pointer}
+.lang button[aria-pressed="true"]{background:var(--ink);color:var(--white)}
+.lang button:focus-visible,.copy button:focus-visible{outline:3px solid var(--amber);outline-offset:2px}
+.hero{background:var(--ink);color:var(--white)}
+.hero .in-x{padding-block:56px 48px}
+.tag{display:inline-block;background:var(--amber);color:var(--ink);font:700 13px/1 var(--body);letter-spacing:.08em;text-transform:uppercase;padding:7px 10px;margin-bottom:18px}
+h1,h2,h3{font-family:var(--display);text-wrap:balance;line-height:1.05;margin:0}
+h1{font-size:clamp(36px,6vw,60px);font-weight:800;text-transform:uppercase;letter-spacing:.01em}
+.hero p{color:var(--rule);font-size:19px;max-width:60ch;margin:16px 0 0}
+.status{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));gap:0;margin-top:32px;border:2px solid var(--white)}
+.stat{padding:16px 18px;min-width:0}
+.stat+.stat{border-left:2px solid var(--white)}
+@media (max-width:640px){.stat+.stat{border-left:0;border-top:2px solid var(--white)}}
+.stat b{display:block;font:700 22px var(--display);text-transform:uppercase;margin-bottom:4px}
+.stat .pill{display:inline-block;font:700 12px/1 var(--body);letter-spacing:.06em;text-transform:uppercase;padding:5px 8px;margin-bottom:10px}
+.now{background:var(--amber);color:var(--ink)} .soon{background:transparent;color:var(--amber);outline:2px solid var(--amber);outline-offset:-2px}
+.stat span.t{color:var(--rule);font-size:16px}
+main .in-x{padding-block:16px 72px}
+h2{font-size:clamp(28px,4vw,38px);font-weight:800;text-transform:uppercase;margin-top:56px;padding-top:20px;border-top:2px solid var(--ink);display:flex;gap:14px;align-items:baseline}
+h2 .no{background:var(--amber);font:800 22px/1 var(--display);padding:6px 10px}
+h3{font-size:22px;font-weight:700;text-transform:uppercase;margin:18px 0 6px}
+p{margin:0 0 12px;max-width:65ch}
+code,.mono{font-family:var(--mono);font-size:.86em}
+code{background:var(--soft);padding:1px 6px;overflow-wrap:anywhere}
+.ui{font-weight:700;border-bottom:3px solid var(--amber)}
+.note{border-left:6px solid var(--amber);background:var(--white);padding:12px 16px;margin:16px 0;max-width:65ch}
+.step{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);gap:32px;margin-top:24px;align-items:start}
+@media (max-width:800px){.step{grid-template-columns:minmax(0,1fr)}}
+ol.clicks{margin:8px 0 12px;padding-left:24px}
+ol.clicks li{margin:6px 0}
+ol.clicks li::marker{font:700 18px var(--display)}
+.copy{display:flex;gap:8px;align-items:center;background:var(--white);border:2px solid var(--ink);padding:8px 10px;margin:8px 0;max-width:65ch}
+.copy span{font-family:var(--mono);font-size:14px;overflow-wrap:anywhere;flex:1;min-width:0}
+.copy button{font:700 14px var(--body);background:var(--ink);color:var(--white);border:0;padding:6px 12px;cursor:pointer}
+figure{margin:0;min-width:0}
+.win{background:var(--white);border:2px solid var(--ink)}
+.bar{display:flex;align-items:center;gap:6px;padding:8px 12px;border-bottom:2px solid var(--ink);font:600 14px var(--body);background:var(--soft)}
+.bar i{width:9px;height:9px;background:var(--rule);display:inline-block}
+.bar b{margin-left:8px}
+.body{padding:14px 16px;display:grid;gap:10px}
+.f label{display:block;font-size:12px;color:var(--ink2);margin-bottom:3px;font-weight:600}
+.f .in{border:1px solid var(--rule);padding:7px 9px;font:14px var(--mono);overflow-wrap:anywhere;position:relative;background:var(--white)}
+.hl{outline:3px solid var(--mark);outline-offset:2px}
+.n{position:absolute;right:-12px;top:-12px;background:var(--mark);color:var(--white);font:700 13px/24px var(--body);width:24px;height:24px;border-radius:50%;text-align:center;font-style:normal}
+.radio{display:flex;flex-wrap:wrap;gap:6px}
+.radio span{border:1px solid var(--rule);padding:4px 9px;font-size:13px;position:relative}
+.radio span.on{border-color:var(--ink);background:var(--amber-soft);font-weight:700}
+.btnrow{display:flex;justify-content:flex-end;gap:8px}
+.fake{padding:6px 14px;font:700 13px var(--body);border:1px solid var(--rule);position:relative}
+.fake.primary{background:var(--ink);border-color:var(--ink);color:var(--white)}
+.side{display:grid;grid-template-columns:130px minmax(0,1fr)}
+.side nav{border-right:1px solid var(--rule);padding:10px;display:grid;gap:4px;align-content:start;font-size:13px;color:var(--ink2)}
+.side nav span{padding:4px 6px;position:relative}
+.side nav span.on{background:var(--amber-soft);color:var(--ink);font-weight:700}
+figcaption{font-size:13px;color:var(--ink2);margin-top:8px}
+.tbl{overflow-x:auto}
+table{border-collapse:collapse;width:100%;font-size:16px;background:var(--white);border:2px solid var(--ink)}
+td,th{border-bottom:1px solid var(--rule);padding:9px 12px;text-align:left;vertical-align:top}
+th{font:700 16px var(--display);text-transform:uppercase;background:var(--ink);color:var(--white)}
+ul.try{padding-left:20px} ul.try li{margin:4px 0}
+footer{background:var(--ink);color:var(--rule);font-size:14px}
+footer .in-x{padding-block:22px;display:flex;flex-wrap:wrap;gap:12px;justify-content:space-between}
+footer a{color:var(--white)}
+</style>
+</head>
+<body>
+
+<header>
+  <div class="in-x">
+    <a class="brand" href="https://prymora.tech/"><span class="sq">P</span><span class="wm">Prymora<sup>®</sup></span></a>
+    <div class="lang" role="group" aria-label="Language / Dil">
+      <button type="button" id="btn-en" data-set="en" aria-pressed="true">English</button>
+      <button type="button" id="btn-tr" data-set="tr" aria-pressed="false">Türkçe</button>
+    </div>
+  </div>
+</header>
+
+<!-- ======================= ENGLISH ======================= -->
+<div data-lang="en" lang="en">
+<section class="hero"><div class="in-x">
+  <span class="tag">Guide · MCP</span>
+  <h1>Connect Prymora to Claude and ChatGPT</h1>
+  <p>Ask about your contracts and documents straight from a Claude or ChatGPT chat. Three steps: create a key in Prymora, add it to Claude, add it to ChatGPT.</p>
+  <div class="status">
+    <div class="stat"><span class="pill now">Works today</span><b>Claude, with request headers</b><span class="t">The key goes in the connector's header field. If your account doesn't show that field, use the key-in-URL method.</span></div>
+    <div class="stat"><span class="pill soon">Coming soon</span><b>ChatGPT and key-in-URL</b><span class="t">The key goes at the end of the server address. Available once the server update is live.</span></div>
+  </div>
+</div></section>
+
+<main><div class="in-x">
+  <h2>What you need</h2>
+  <div class="tbl"><table>
+    <tr><th>What</th><th>Details</th></tr>
+    <tr><td>Prymora account</td><td>Your email and password. Sign in at <code>https://prymora.docplant.com</code></td></tr>
+    <tr><td>Claude</td><td>claude.ai on the web or Claude Desktop. The Free plan allows one custom connector. On Team and Enterprise, an organization owner adds the connector.</td></tr>
+    <tr><td>ChatGPT</td><td>A paid plan, on the web. You need to be able to turn on <span class="ui">Developer mode</span> in settings.</td></tr>
+    <tr><td>Server address</td><td><code>https://prymora.docplant.com/mcp/http</code></td></tr>
+  </table></div>
+
+  <h2><span class="no">1</span>Create an API key in Prymora</h2>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li>Sign in at <code>https://prymora.docplant.com</code>.</li>
+        <li>Open <span class="ui">Settings</span>, then <span class="ui">API Keys</span> at the bottom of the left menu.</li>
+        <li>Click <span class="ui">Create API Key</span>. Give it a name such as <code>workshop-claude</code> and set the expiry date to the day after you need it.</li>
+        <li>The key starts with <code>dp_</code> and is shown <b>only once</b>. Click <span class="ui">Copy Key</span> and keep it somewhere safe.</li>
+      </ol>
+      <p>Treat the key like a password. Anyone who has it sees everything your account sees. Delete it on the same page when you no longer need it.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>Prymora · Settings</b></div>
+        <div class="side">
+          <nav><span>Profile</span><span>Security</span><span>Sessions</span><span>Notifications</span><span>Appearance</span><span class="on hl">API Keys<em class="n">1</em></span></nav>
+          <div class="body">
+            <div class="f"><label>Key Name</label><div class="in">workshop-claude</div></div>
+            <div class="f"><label>Expires At</label><div class="in">2026-11-02</div></div>
+            <div class="btnrow"><span class="fake primary hl">Create API Key<em class="n">2</em></span></div>
+            <div class="f"><label>Shown only once</label><div class="in hl">dp_••••••••••••••••<em class="n">3</em></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Illustration of the Prymora settings page.</figcaption>
+    </figure>
+  </div>
+
+  <h2><span class="no">2</span>Add it to Claude</h2>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li>In claude.ai, open <span class="ui">Customize</span> › <span class="ui">Connectors</span>.</li>
+        <li>Click <span class="ui">Add custom connector</span>.</li>
+        <li><b>Name:</b> <code>Prymora</code></li>
+        <li><b>MCP server URL:</b>
+          <div class="copy"><span id="en-u1">https://prymora.docplant.com/mcp/http</span><button type="button" data-copy="en-u1" data-ok="Copied">Copy</button></div></li>
+        <li><b>Authentication:</b> <span class="ui">No sign-in</span>.</li>
+        <li><b>Request headers:</b> name <code>authorization</code>, value <code>Bearer dp_...</code> (the word Bearer, one space, then your whole key).</li>
+        <li>Click <span class="ui">Add</span>.</li>
+      </ol>
+      <h3>Turn it on in a chat</h3>
+      <p>Click <span class="ui">+</span> at the left of the message box, choose <span class="ui">Connectors</span> and switch <b>Prymora</b> on.</p>
+      <div class="note"><b>No "Request headers" section?</b> Claude is rolling it out gradually. Put the key-in-URL address in the URL field instead (see the ChatGPT step) and leave the headers empty. This works once the server update is live.</div>
+      <p><b>Team and Enterprise:</b> an owner adds the connector under <span class="ui">Organization settings</span> › <span class="ui">Connectors</span> › <span class="ui">Add</span> › <span class="ui">Custom</span> › <span class="ui">Web</span>, with the same fields. Members then find <b>Prymora</b> under <span class="ui">Customize</span> › <span class="ui">Connectors</span> and click <span class="ui">Connect</span>.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>Add custom connector</b></div>
+        <div class="body">
+          <div class="f"><label>Name</label><div class="in hl">Prymora<em class="n">1</em></div></div>
+          <div class="f"><label>MCP server URL</label><div class="in hl">https://prymora.docplant.com/mcp/http<em class="n">2</em></div></div>
+          <div class="f"><label>Authentication</label><div class="radio"><span>Sign in now</span><span>Sign in when needed</span><span class="on hl">No sign-in</span></div></div>
+          <div class="f"><label>Request headers · Beta</label><div class="in hl">authorization&nbsp;&nbsp;│&nbsp;&nbsp;Bearer dp_••••••••<em class="n">3</em></div></div>
+          <div class="btnrow"><span class="fake">Cancel</span><span class="fake primary">Add</span></div>
+        </div>
+      </div>
+      <figcaption>Illustration. Field names follow Claude's documentation. The layout can differ by account.</figcaption>
+    </figure>
+  </div>
+
+  <h2><span class="no">3</span>Add it to ChatGPT</h2>
+  <div class="note"><b>Coming soon:</b> ChatGPT has no header field, so the key goes at the end of the address. This works once the server update is live.</div>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li>In chatgpt.com, open <span class="ui">Settings</span> › <span class="ui">Apps</span> › <span class="ui">Advanced settings</span> and turn on <span class="ui">Developer mode</span>. Menu names vary by account. Some accounts have this setting under <span class="ui">Security and login</span>.</li>
+        <li>Click <span class="ui">Create app</span>.</li>
+        <li><b>Name:</b> <code>Prymora</code></li>
+        <li><b>MCP Server URL:</b> add <code>?key=</code> and your whole key to the end:
+          <div class="copy"><span id="en-u2">https://prymora.docplant.com/mcp/http?key=dp_...</span><button type="button" data-copy="en-u2" data-ok="Copied">Copy</button></div></li>
+        <li><b>Authentication:</b> <span class="ui">No authentication</span>.</li>
+        <li>Tick the trust checkbox and click <span class="ui">Create</span>.</li>
+      </ol>
+      <h3>Turn it on in a chat</h3>
+      <p>Click <span class="ui">+</span> in the message box, then <span class="ui">More</span> › <span class="ui">Developer mode</span>, and pick <b>Prymora</b>.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>New App</b></div>
+        <div class="body">
+          <div class="f"><label>Name</label><div class="in hl">Prymora<em class="n">1</em></div></div>
+          <div class="f"><label>MCP Server URL</label><div class="in hl">https://prymora.docplant.com/mcp/http?key=dp_••••<em class="n">2</em></div></div>
+          <div class="f"><label>Authentication</label><div class="radio"><span>OAuth</span><span class="on hl">No authentication</span></div></div>
+          <div class="f"><div class="in">☑ I trust this application</div></div>
+          <div class="btnrow"><span class="fake primary hl">Create<em class="n">3</em></span></div>
+        </div>
+      </div>
+      <figcaption>Illustration. ChatGPT changes its menu and field names often. Compare with your own screen.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Questions to try</h2>
+  <ul class="try">
+    <li>"List the contracts in Prymora."</li>
+    <li>"Extract the payment obligations and their dates from the contract I uploaded."</li>
+    <li>"Assess the risks in this contract."</li>
+  </ul>
+  <p>Claude or ChatGPT may ask before running a Prymora tool. Choose <b>Allow</b>.</p>
+
+  <h2>Troubleshooting</h2>
+  <div class="tbl"><table>
+    <tr><th>Symptom</th><th>Cause and fix</th></tr>
+    <tr><td>Connection error or 401</td><td>The key is missing, mistyped or deleted. In Claude, check the value starts with <code>Bearer </code>. In ChatGPT, check the address contains <code>?key=dp_</code>.</td></tr>
+    <tr><td>403</td><td>The key has expired or was deactivated. Create a new one in Prymora.</td></tr>
+    <tr><td>The chat doesn't use Prymora</td><td>The connector is off in that chat. Turn it on from the <span class="ui">+</span> menu.</td></tr>
+    <tr><td>No header field in Claude</td><td>The feature isn't on your account yet. Use the key-in-URL address.</td></tr>
+    <tr><td>Can't change the connection settings</td><td>Claude doesn't allow changing authentication later. Remove the connector and add it again.</td></tr>
+  </table></div>
+
+  <h2>Security</h2>
+  <p>A key in the address stays in server logs and in your connector settings. Use a separate key for each purpose, give it an expiry date and delete it when you're done. Sign-in with your own Prymora account (OAuth), with no key to copy, is on the way.</p>
+</div></main>
+</div>
+
+<!-- ======================= TÜRKÇE ======================= -->
+<div data-lang="tr" lang="tr" hidden>
+<section class="hero"><div class="in-x">
+  <span class="tag">Rehber · MCP</span>
+  <h1>Prymora'yı Claude ve ChatGPT'ye bağlayın</h1>
+  <p>Sözleşme ve belgelerinizi doğrudan Claude veya ChatGPT sohbetinden sorgulayın. Üç adım: Prymora'da bir anahtar oluşturun, Claude'a ekleyin, ChatGPT'ye ekleyin.</p>
+  <div class="status">
+    <div class="stat"><span class="pill now">Bugün çalışır</span><b>Claude, istek başlığıyla</b><span class="t">Anahtar, bağlayıcının başlık alanına yazılır. Bu alan hesabınızda görünmüyorsa anahtarlı adres yöntemini kullanın.</span></div>
+    <div class="stat"><span class="pill soon">Yakında</span><b>ChatGPT ve anahtarlı adres</b><span class="t">Anahtar, sunucu adresinin sonuna eklenir. Sunucu güncellemesi yayına alınınca açılacak.</span></div>
+  </div>
+</div></section>
+
+<main><div class="in-x">
+  <h2>Gerekenler</h2>
+  <div class="tbl"><table>
+    <tr><th>Ne</th><th>Ayrıntı</th></tr>
+    <tr><td>Prymora hesabı</td><td>E-posta ve parolanız. Giriş adresi <code>https://prymora.docplant.com</code></td></tr>
+    <tr><td>Claude</td><td>claude.ai web veya Claude Desktop. Ücretsiz planda tek bir özel bağlayıcı eklenebilir. Team ve Enterprise'da bağlayıcıyı kuruluş sahibi ekler.</td></tr>
+    <tr><td>ChatGPT</td><td>Ücretli plan ve web sürümü. Ayarlarda <span class="ui">Developer mode</span> açılabilmeli.</td></tr>
+    <tr><td>Sunucu adresi</td><td><code>https://prymora.docplant.com/mcp/http</code></td></tr>
+  </table></div>
+
+  <h2><span class="no">1</span>Prymora'da API anahtarı oluşturun</h2>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li><code>https://prymora.docplant.com</code> adresinde giriş yapın.</li>
+        <li><span class="ui">Ayarlar</span> sayfasını açın, soldaki menünün en altından <span class="ui">API Anahtarları</span>'nı seçin.</li>
+        <li><span class="ui">API Anahtarı Oluştur</span>'a basın. Ad olarak örneğin <code>atolye-claude</code> yazın. Son kullanma tarihini işiniz bittikten sonraki güne verin.</li>
+        <li>Anahtar <code>dp_</code> ile başlar ve <b>yalnızca bir kez</b> gösterilir. <span class="ui">Kopyala</span> ile alın ve güvenli bir yere yapıştırın.</li>
+      </ol>
+      <p>Anahtar bir parola gibidir. Anahtarı olan herkes hesabınızın gördüğü her şeyi görür. İşiniz bitince aynı sayfadan silin.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>Prymora · Ayarlar</b></div>
+        <div class="side">
+          <nav><span>Profil</span><span>Güvenlik</span><span>Oturumlar</span><span>Bildirimler</span><span>Görünüm</span><span class="on hl">API Anahtarları<em class="n">1</em></span></nav>
+          <div class="body">
+            <div class="f"><label>Anahtar Adı</label><div class="in">atolye-claude</div></div>
+            <div class="f"><label>Son Kullanma Tarihi</label><div class="in">02.11.2026</div></div>
+            <div class="btnrow"><span class="fake primary hl">API Anahtarı Oluştur<em class="n">2</em></span></div>
+            <div class="f"><label>Yalnızca bir kez gösterilir</label><div class="in hl">dp_••••••••••••••••<em class="n">3</em></div></div>
+          </div>
+        </div>
+      </div>
+      <figcaption>Prymora ayarlar sayfasının çizimi.</figcaption>
+    </figure>
+  </div>
+
+  <h2><span class="no">2</span>Claude'a ekleyin</h2>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li>claude.ai'de <span class="ui">Customize</span> › <span class="ui">Connectors</span>'ı açın.</li>
+        <li><span class="ui">Add custom connector</span>'a basın.</li>
+        <li><b>Name:</b> <code>Prymora</code></li>
+        <li><b>MCP server URL:</b>
+          <div class="copy"><span id="tr-u1">https://prymora.docplant.com/mcp/http</span><button type="button" data-copy="tr-u1" data-ok="Kopyalandı">Kopyala</button></div></li>
+        <li><b>Authentication:</b> <span class="ui">No sign-in</span>.</li>
+        <li><b>Request headers:</b> ad olarak <code>authorization</code>, değer olarak <code>Bearer dp_...</code> (Bearer, bir boşluk, sonra anahtarın tamamı).</li>
+        <li><span class="ui">Add</span>'e basın.</li>
+      </ol>
+      <h3>Sohbette açın</h3>
+      <p>Mesaj kutusunun solundaki <span class="ui">+</span> › <span class="ui">Connectors</span> yolundan <b>Prymora</b>'yı açın.</p>
+      <div class="note"><b>"Request headers" bölümü yok mu?</b> Claude bu özelliği kademeli açıyor. URL alanına anahtarlı adresi yazın (ChatGPT adımındaki gibi) ve başlık alanını boş bırakın. Bu yöntem sunucu güncellemesi yayına alınınca çalışır.</div>
+      <p><b>Team ve Enterprise:</b> bağlayıcıyı kuruluş sahibi <span class="ui">Organization settings</span> › <span class="ui">Connectors</span> › <span class="ui">Add</span> › <span class="ui">Custom</span> › <span class="ui">Web</span> yoluyla aynı alanlarla ekler. Üyeler <span class="ui">Customize</span> › <span class="ui">Connectors</span>'ta <b>Prymora</b>'yı bulup <span class="ui">Connect</span>'e basar.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>Add custom connector</b></div>
+        <div class="body">
+          <div class="f"><label>Name</label><div class="in hl">Prymora<em class="n">1</em></div></div>
+          <div class="f"><label>MCP server URL</label><div class="in hl">https://prymora.docplant.com/mcp/http<em class="n">2</em></div></div>
+          <div class="f"><label>Authentication</label><div class="radio"><span>Sign in now</span><span>Sign in when needed</span><span class="on hl">No sign-in</span></div></div>
+          <div class="f"><label>Request headers · Beta</label><div class="in hl">authorization&nbsp;&nbsp;│&nbsp;&nbsp;Bearer dp_••••••••<em class="n">3</em></div></div>
+          <div class="btnrow"><span class="fake">Cancel</span><span class="fake primary">Add</span></div>
+        </div>
+      </div>
+      <figcaption>Çizim. Alan adları Claude'un belgelerinden alındı. Düzen hesaba göre değişebilir.</figcaption>
+    </figure>
+  </div>
+
+  <h2><span class="no">3</span>ChatGPT'ye ekleyin</h2>
+  <div class="note"><b>Yakında:</b> ChatGPT başlık alanı sunmadığı için anahtar adresin sonuna eklenir. Bu, sunucu güncellemesi yayına alınınca çalışır.</div>
+  <div class="step">
+    <div>
+      <ol class="clicks">
+        <li>chatgpt.com'da <span class="ui">Settings</span> › <span class="ui">Apps</span> › <span class="ui">Advanced settings</span> yolundan <span class="ui">Developer mode</span>'u açın. Menü adları hesaba göre değişebilir. Bazı hesaplarda bu ayar <span class="ui">Security and login</span> altında.</li>
+        <li><span class="ui">Create app</span>'e basın.</li>
+        <li><b>Name:</b> <code>Prymora</code></li>
+        <li><b>MCP Server URL:</b> adresin sonuna <code>?key=</code> ve anahtarın tamamını ekleyin:
+          <div class="copy"><span id="tr-u2">https://prymora.docplant.com/mcp/http?key=dp_...</span><button type="button" data-copy="tr-u2" data-ok="Kopyalandı">Kopyala</button></div></li>
+        <li><b>Authentication:</b> <span class="ui">No authentication</span>.</li>
+        <li>Güven onay kutusunu işaretleyip <span class="ui">Create</span>'e basın.</li>
+      </ol>
+      <h3>Sohbette açın</h3>
+      <p>Mesaj kutusundaki <span class="ui">+</span> › <span class="ui">More</span> › <span class="ui">Developer mode</span>, ardından <b>Prymora</b>'yı seçin.</p>
+    </div>
+    <figure>
+      <div class="win">
+        <div class="bar"><i></i><i></i><i></i><b>New App</b></div>
+        <div class="body">
+          <div class="f"><label>Name</label><div class="in hl">Prymora<em class="n">1</em></div></div>
+          <div class="f"><label>MCP Server URL</label><div class="in hl">https://prymora.docplant.com/mcp/http?key=dp_••••<em class="n">2</em></div></div>
+          <div class="f"><label>Authentication</label><div class="radio"><span>OAuth</span><span class="on hl">No authentication</span></div></div>
+          <div class="f"><div class="in">☑ I trust this application</div></div>
+          <div class="btnrow"><span class="fake primary hl">Create<em class="n">3</em></span></div>
+        </div>
+      </div>
+      <figcaption>Çizim. ChatGPT menü ve alan adlarını sık değiştiriyor. Kendi ekranınızla karşılaştırın.</figcaption>
+    </figure>
+  </div>
+
+  <h2>Denemek için sorular</h2>
+  <ul class="try">
+    <li>"Prymora'daki sözleşmeleri listele."</li>
+    <li>"Yüklediğim sözleşmedeki ödeme yükümlülüklerini ve tarihlerini çıkar."</li>
+    <li>"Bu sözleşmenin risklerini değerlendir."</li>
+  </ul>
+  <p>Claude veya ChatGPT bir Prymora aracını çalıştırmadan önce izin isteyebilir. <b>Allow</b>'u seçin.</p>
+
+  <h2>Sorun giderme</h2>
+  <div class="tbl"><table>
+    <tr><th>Belirti</th><th>Neden ve çözüm</th></tr>
+    <tr><td>Bağlantı hatası veya 401</td><td>Anahtar eksik, yanlış kopyalanmış ya da silinmiş. Claude'da değerin <code>Bearer </code> ile başladığını, ChatGPT'de adresin <code>?key=dp_</code> içerdiğini kontrol edin.</td></tr>
+    <tr><td>403</td><td>Anahtarın süresi dolmuş veya pasif. Prymora'da yeni anahtar oluşturun.</td></tr>
+    <tr><td>Sohbet Prymora'yı kullanmıyor</td><td>Bağlayıcı o sohbette kapalı. <span class="ui">+</span> menüsünden açın.</td></tr>
+    <tr><td>Claude'da başlık alanı yok</td><td>Özellik hesabınıza henüz açılmamış. Anahtarlı adresi kullanın.</td></tr>
+    <tr><td>Bağlantı ayarı değişmiyor</td><td>Claude kimlik ayarlarının sonradan değiştirilmesine izin vermez. Bağlayıcıyı kaldırıp yeniden ekleyin.</td></tr>
+  </table></div>
+
+  <h2>Güvenlik</h2>
+  <p>Adrese eklenen anahtar sunucu kayıtlarında ve bağlayıcı ayarlarınızda kalır. Her iş için ayrı bir anahtar kullanın, son kullanma tarihi verin ve işiniz bitince silin. Anahtar kopyalamadan kendi Prymora hesabınızla giriş (OAuth) yolda.</p>
+</div></main>
+</div>
+
+<footer><div class="in-x">
+  <span>© 2026 Prymora® · DocPlant</span>
+  <a href="https://prymora.tech/">prymora.tech</a>
+</div></footer>
+
+<script>
+(function(){
+  var KEY='prymora-guide-lang';
+  function setLang(l){
+    document.querySelectorAll('[data-lang]').forEach(function(el){el.hidden=el.dataset.lang!==l});
+    document.querySelectorAll('.lang button').forEach(function(b){b.setAttribute('aria-pressed',String(b.dataset.set===l))});
+    document.documentElement.lang=l;
+    try{localStorage.setItem(KEY,l)}catch(e){}
+  }
+  var h=(location.hash||'').slice(1), saved=null;
+  try{saved=localStorage.getItem(KEY)}catch(e){}
+  var start=(h==='tr'||h==='en')?h:(saved||((navigator.language||'').toLowerCase().indexOf('tr')===0?'tr':'en'));
+  setLang(start);
+  document.querySelectorAll('.lang button').forEach(function(b){b.addEventListener('click',function(){setLang(b.dataset.set)})});
+  document.querySelectorAll('button[data-copy]').forEach(function(b){
+    var label=b.textContent;
+    b.addEventListener('click',function(){
+      var el=document.getElementById(b.dataset.copy);
+      var done=function(){b.textContent=b.dataset.ok;setTimeout(function(){b.textContent=label},1500)};
+      var pick=function(){var r=document.createRange();r.selectNodeContents(el);var s=getSelection();s.removeAllRanges();s.addRange(r)};
+      try{navigator.clipboard.writeText(el.textContent).then(done,pick)}catch(e){pick()}
+    });
+  });
+})();
+</script>
+</body>
+</html>
